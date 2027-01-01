@@ -37,14 +37,14 @@ const BOOL_KEYS = new Set(["required"]); // ◯ などを真偽値化する列
 
 const truthy = (v) => /^(◯|○|✓|true|yes|y|1)$/i.test(v.trim());
 
-// "| a | b | c |" の1行 → ["a","b","c"]
+// "| a | b | c |" の1行 → ["a","b","c"]。セル内の "\|" は区切りではなく文字の "|" として扱う
 const parseRow = (line) =>
   line
     .trim()
     .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
 
 // "- screen: xxx" 形式のメタ行を拾う（テーブル行 "|..." は対象外）
 const parseScreenMeta = (text) => {
@@ -88,12 +88,23 @@ const parseTable = (text, file) => {
     });
     if (!obj.key) continue; // key の無い行はスキップ
     const { key, ...rest } = obj;
+    if (cells.length > header.length) {
+      console.warn(
+        `[build-spec] ${file}: key '${key}' の行の列が見出しより多い（${cells.length} > ${header.length}）。セル内の | は \\| と書く`,
+      );
+    }
+    if (Object.hasOwn(items, key)) {
+      console.warn(
+        `[build-spec] ${file}: key '${key}' が重複している → 後の行を使う`,
+      );
+    }
     items[key] = rest;
   }
   return items;
 };
 
 const data = {};
+const screenFiles = {}; // 画面キー → 読み込み元のファイル（重複の警告用）
 let fileCount = 0;
 for (const file of readdirSync(SPEC_DIR).filter((f) => f.endsWith(".md"))) {
   fileCount += 1;
@@ -101,7 +112,14 @@ for (const file of readdirSync(SPEC_DIR).filter((f) => f.endsWith(".md"))) {
   const meta = parseScreenMeta(text);
   const screen = meta.screen || file.replace(/\.md$/, "");
   const items = parseTable(text, file);
-  if (items) data[screen] = items;
+  if (!items) continue;
+  if (Object.hasOwn(data, screen)) {
+    console.warn(
+      `[build-spec] ${file}: screen '${screen}' が ${screenFiles[screen]} と重複している → ${file} を使う`,
+    );
+  }
+  data[screen] = items;
+  screenFiles[screen] = file;
 }
 
 mkdirSync(dirname(OUT), { recursive: true });
