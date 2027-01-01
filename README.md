@@ -30,6 +30,7 @@
 
 ```sh
 git clone https://github.com/kusekke1/mock-spec-mode.git
+mkdir -p ~/.claude/skills
 cp -R mock-spec-mode/skills/spec-init ~/.claude/skills/
 ```
 
@@ -63,7 +64,8 @@ cp -R mock-spec-mode/skills/spec-init ~/.claude/skills/
 
 モックをバージョンごとのブランチ（例: `mock/orders-v1.0` と `mock/orders-v1.1`）で作っている場合は、前のバージョンの仕様を引き継げます。  
 新しいバージョンのブランチで、`/spec-init /orders/ORD-1234 --from-version v1.0` のように実行します。  
-前のバージョンから追加、変更、削除された項目だけがひな型の対象になり、変更のない行はそのまま引き継がれます。
+前のバージョンから追加、変更、削除された項目だけがひな型の対象になり、変更のない行はそのまま引き継がれます。  
+項目は項目キーで照合するので、項目名を変えても、記入済みの仕様は引き継がれます。
 
 ## 仕様の書き方
 
@@ -80,6 +82,8 @@ cp -R mock-spec-mode/skills/spec-init ~/.claude/skills/
 | `format` / `formatEn` | 書式や選択肢（日本語、英語） |
 | `required` | 必須の場合は ◯ |
 | `note` / `noteEn` | 備考（日本語、英語）。<br>「v1.1 追加」のように書くと強調表示されます |
+
+表の中で `|` を文字として使う場合は、`\|` と書きます（例: `有効 \| 無効`）。
 
 例:
 
